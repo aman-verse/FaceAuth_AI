@@ -1,0 +1,29 @@
+{
+  "camera": {
+    "index": 0,
+    "width": 640,
+    "height": 480,
+    "fps": 30
+  },
+  "detection": {
+    "confidence": 0.85
+  },
+  "recognition": {
+    "similarity_threshold": 0.363,
+    "required_consecutive_frames": 5
+  },
+  "enrollment": {
+    "sample_count": 20
+  },
+  "liveness": {
+    "timeout_seconds": 15
+  },
+  "authentication": {
+    "timeout_seconds": 30,
+    "max_failed_attempts": 5,
+    "cooldown_seconds": 30
+  },
+  "privacy": {
+    "log_retention_days": 30
+  }
+}
