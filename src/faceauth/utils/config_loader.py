@@ -1,8 +1,16 @@
 import json
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 DEFAULT_CONFIG = Path(__file__).resolve().parents[3] / "config" / "settings.json"
+if getattr(sys, "frozen", False):
+    from faceauth.database.connection import database_path
+
+    template = Path(sys._MEIPASS) / "config" / "settings.json"
+    DEFAULT_CONFIG = database_path().with_name("settings.json")
+    if not DEFAULT_CONFIG.exists():
+        DEFAULT_CONFIG.write_bytes(template.read_bytes())
 
 
 def load_confidence(path: Path = DEFAULT_CONFIG) -> float:

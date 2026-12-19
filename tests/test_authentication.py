@@ -175,6 +175,23 @@ def test_match_without_motion_is_denied(enrolled):
     assert authenticate(enrolled, encoder, scan)[0]
 
 
+def test_face_only_requires_stable_match(enrolled):
+    encoder = Mock()
+    encoder.encode.return_value = SAMPLE
+
+    def stationary(*, seconds, session):
+        assert session.liveness is None
+        for _ in range(frames):
+            session.process(FRAME.copy(), [FACE])
+        return True
+
+    frames = 1
+    assert not authenticate(enrolled, encoder, stationary, face_only=True)[0]
+    frames = 20
+    assert authenticate(enrolled, encoder, stationary, face_only=True)[0]
+    assert enrolled.history()[0]["liveness_status"] == "face_only"
+
+
 def test_liveness_timeout_recorded(enrolled, monkeypatch):
     encoder = Mock()
     encoder.encode.return_value = SAMPLE

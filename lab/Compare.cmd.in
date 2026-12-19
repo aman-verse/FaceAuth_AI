@@ -1,0 +1,22 @@
+@echo off
+setlocal
+cd /d "%~dp0" || exit /b 1
+echo VM face comparison only. Windows will stay locked.
+echo Save your work. Only you should be in view. A photo could match.
+echo This uses the camera now and once after sign-out. No pictures or profiles are saved.
+echo Progress and result codes remain locally until the next test.
+echo Look straight ahead in even light. Vary your angle slightly until the camera light goes off.
+choice /C YN /M "Consent to this temporary comparison"
+if not "%errorlevel%"=="1" exit /b
+powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $n='FaceAuthVmCompareV3'; if ((Get-CimInstance Win32_ComputerSystem).Model -notlike '*VirtualBox*') {throw 'VirtualBox required'}; $exe=(Resolve-Path '.\FaceCompare3.exe').Path; if ([IO.DriveInfo]::new([IO.Path]::GetPathRoot($exe)).DriveType -ne 'CDRom' -or (Get-FileHash $exe).Hash -ne 'CHECKSUM') {throw 'Unexpected media'}; $a=New-ScheduledTaskAction -Execute $exe -Argument '--vm-compare'; $p=New-ScheduledTaskPrincipal -UserId 'NT AUTHORITY\LOCAL SERVICE' -LogonType ServiceAccount; $s=New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes 4) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries; Register-ScheduledTask -TaskName $n -Action $a -Principal $p -Settings $s -Description 'One manual temporary comparison in the FaceAuth lab. No automatic triggers.' | Out-Null; $path=Join-Path $env:SystemRoot 'ServiceProfiles\LocalService\AppData\Local\FaceAuth_AI\comparison-status.txt'; $started=Get-Date; Start-ScheduledTask -TaskName $n; Write-Host 'Look at the camera now.'; $last=''; for ($k=0; $k -lt 85; $k++) {Start-Sleep -Seconds 1; if ((Test-Path $path) -and (Get-Item $path).LastWriteTime -ge $started) {$line=Get-Content $path -Tail 1; if ($line -and $line -ne $last) {Write-Host $line; $last=$line}; if ($line -eq 'Ready for sign-out' -and (Get-ScheduledTask -TaskName $n).State -eq 'Running') {exit 0}}; if ($k -gt 5 -and (Get-ScheduledTask -TaskName $n).State -ne 'Running') {break}}; Write-Host 'First scan not confirmed. Stay signed in.'; exit 1"
+if errorlevel 1 goto failed
+echo After sign-out, look straight at the camera. Wait 75 seconds before signing back in.
+choice /C YN /M "Initial scan confirmed. Sign out of the VM now"
+if not "%errorlevel%"=="1" goto cancel
+if errorlevel 1 shutdown.exe /l
+exit /b
+:cancel
+schtasks.exe /End /TN FaceAuthVmCompareV3
+:failed
+echo Open CompareResult.cmd as administrator to check and remove the task.
+pause

@@ -1,7 +1,9 @@
 import hashlib
+import sys
 from pathlib import Path
 
-MODEL = Path(__file__).resolve().parents[3] / "models" / "face_recognition_sface_2021dec.onnx"
+ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[3]))
+MODEL = ROOT / "models" / "face_recognition_sface_2021dec.onnx"
 URL = (
     "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/"
     "models/face_recognition_sface/" + MODEL.name

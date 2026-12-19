@@ -1,9 +1,11 @@
 import hashlib
+import sys
 from pathlib import Path
 
 SIZE = 232589
 
-MODEL = Path(__file__).resolve().parents[3] / "models" / "face_detection_yunet_2023mar.onnx"
+ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[3]))
+MODEL = ROOT / "models" / "face_detection_yunet_2023mar.onnx"
 URL = (
     "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/"
     "models/face_detection_yunet/" + MODEL.name

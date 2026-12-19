@@ -27,3 +27,10 @@ logs/*
 *.csv
 build/
 dist/
+evaluation-data/
+*.webp
+*.bmp
+*.tif
+*.tiff
+*.mkv
+*.mov

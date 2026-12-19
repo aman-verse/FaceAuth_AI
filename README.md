@@ -1,8 +1,55 @@
 # FaceAuth AI
 
-Phase 5 requires a randomized head turn before opening the terminal demo dashboard. OpenCV YuNet detects faces and tracks landmarks while SFace compares identities offline. This basic RGB check can still be fooled by replays or manipulated images. Windows sign-in and startup are unchanged.
+FaceAuth AI is an offline desktop demo built with PySide6, OpenCV YuNet and SFace. By default, a face match and randomized head turn open the demo dashboard. This basic RGB check can still be fooled by replays or manipulated images. FaceAuth does not unlock Windows.
 
-## Saved profiles and demo authentication
+## Garuda KDE Plasma camera trial
+
+[Download the Garuda archive](https://github.com/aman-verse/FaceAuth_AI/raw/refs/heads/main/packages/FaceAuth-Garuda.tar.gz)
+to Downloads. It includes both public OpenCV models and their licenses.
+With `python-opencv` and `python-numpy` installed, run these commands in Konsole
+as your normal desktop user.
+
+```bash
+cd ~/Downloads
+echo '9551a09b62487fc89e49e118a244d16b12d2a78ea9742fd9835cb0ebceedbd97  FaceAuth-Garuda.tar.gz' | sha256sum -c - &&
+tar -xzf FaceAuth-Garuda.tar.gz &&
+bash FaceAuth-Garuda/lab/garuda/test.sh
+```
+
+The trial checks the desktop and camera, enrolls 20 samples temporarily,
+then tests a fresh scan. Normal exit removes the temporary template.
+It leaves KDE authentication unchanged. The separate
+[Ubuntu Xfce experiment](lab/ubuntu/README.md) tested screen unlock in
+a disposable VM. An RGB webcam can accept a photograph.
+
+## HP lid watcher on Windows
+
+**Windows unlock remains unsupported.** On the HP laptop, recognition
+worked while Windows stayed locked. The [Windows assessment](docs/windows-sign-in-assessment.md)
+explains why the face match cannot sign in to this account. The
+[read-only status check](lab/README.md#windows-face-status-without-a-scan)
+reports camera capabilities and Windows face enrollment without capturing images.
+
+Run `scripts/WatchLid.cmd` after signing into Windows. The watcher checks one active profile on Modern Standby lid wakes. It has no liveness challenge and grants no access. Close its window to stop. Remove the optional per-user startup shortcut with `scripts/DisableLidStartup.cmd`.
+
+By default, enter the app passphrase once per watcher session. To skip that prompt, review [the privacy tradeoff](docs/privacy.md) and run `scripts/ConfigureLid.cmd`. Choose `SAVE` to create a separate protected template or `REMOVE` to delete it. Restart the watcher after setup. See the [Windows test results](docs/windows-sign-in-assessment.md).
+
+## Desktop quick start
+
+**Windows package** — If you have the local build, open `dist/FaceAuth-Windows-AMD64/FaceAuth.exe`. Keep the adjacent `_internal` folder. For the Linux source bundle, run `sh scripts/linux.sh` from the extracted FaceAuth folder. See [deployment](docs/deployment.md) to build either package.
+
+After [setup](docs/installation.md), double-click **FaceAuth AI.cmd** on Windows. From PowerShell use `.\.venv\Scripts\python main.py --gui`. On Linux run `.venv/bin/python main.py --gui`.
+
+1. Open the workspace with your existing app passphrase. On first use, create a separate passphrase of at least 12 characters. There is no recovery key.
+2. For a new profile, open **Enrollment**, enter an alias and read the consent notice. With only yourself in view, check the box and select **Start capture**. Slowly change your angle in even light.
+3. After 20 good samples the camera stops. Choose **Save profile** or **Discard samples**. Look for **Enrollment successful** and verify your alias is active in **Profiles**. Existing profiles work without re-enrollment.
+4. Open **Authenticate** and select **Start verification**. Face forward, follow the head-turn instruction and return to center. Success opens **Dashboard**. Camera availability reflects the most recent scan.
+5. In **History**, filter by result or search by alias, UTC date or reason. **Export CSV** saves visible rows in plain text. **Clear history** removes all events after confirmation. **Profiles** supports disabling, enabling and deleting profiles.
+6. **Settings** updates `config/settings.json` when running from source. The packaged executable saves separate per-user preferences. Use **Lock app** to return to passphrase entry. Minimizing during a scan cancels it.
+
+The camera stays off until you request capture or verification. The passphrase holder can manage profiles, settings and history. Face verification protects the demonstration dashboard only. Read the [privacy notes](docs/privacy.md) before enrollment.
+
+## Terminal alternative for saved profiles
 
 After [setup](docs/installation.md), open an interactive PowerShell terminal in the project folder.
 
@@ -19,6 +66,8 @@ On Linux run `.venv/bin/python main.py --app`. Starting the app leaves the camer
 5. Choose **H** to see up to 20 recent attempts or **C** then **CLEAR** to erase history. **T** toggles profile activity. **D** followed by the exact alias and **DELETE** removes a profile and its embeddings. Quit with **Q** when finished.
 
 The app encrypts saved embeddings. Names and history remain readable in the database. Read the [privacy and storage notes](docs/privacy.md) before enrolling.
+
+For a stationary demo, select **Authenticate > Face only (demo) > Start verification**. Hold still in even light. A photo may pass. History shows **Face only**. Restarting restores the head-turn default.
 
 ### Test the head-turn check
 
@@ -59,6 +108,10 @@ Running main.py without arguments prints help and leaves the camera off. Camera 
 [Startup applications](https://support.microsoft.com/en-us/windows/experience/startup-boot/configure-startup-applications-in-windows) run at user sign-in. For native face unlock, see [Windows Hello](https://support.microsoft.com/en-us/windows/security/configure-windows-hello) and check Settings > Accounts > Sign-in options > Facial recognition. This requires compatible infrared hardware.
 
 ## Developer guide
+
+- [Performance results, evaluation protocol and limitations](docs/evaluation.md)
+- [Build packages and verify checksums](docs/deployment.md)
+- [Résumé and interview preparation](docs/interview.md)
 
 - [Setup, tests and troubleshooting](docs/installation.md)
 - [Camera architecture](docs/architecture.md)

@@ -16,6 +16,8 @@ def database_path() -> Path:
 
 def connect(path: Path | str) -> sqlite3.Connection:
     db = sqlite3.connect(path)
+    if os.name == "posix" and str(path) != ":memory:":
+        Path(path).chmod(0o600)
     db.row_factory = sqlite3.Row
     try:
         db.executescript("""

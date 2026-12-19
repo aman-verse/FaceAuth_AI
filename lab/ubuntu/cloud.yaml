@@ -1,0 +1,18 @@
+#cloud-config
+users:
+  - name: faceguest
+    groups: [video]
+    shell: /bin/bash
+    lock_passwd: true
+ssh_pwauth: false
+disable_root: true
+runcmd:
+  - |
+    set -eu
+    test "$(cat /sys/class/dmi/id/product_name)" = VirtualBox
+    systemctl disable --now ssh.socket ssh.service || true
+    mkdir -p /opt/faceauth /mnt/faceauth
+    mount -o ro,nosuid,nodev,noexec /dev/sr0 /mnt/faceauth
+    tar -xf /mnt/faceauth/lab.tar -C /opt/faceauth
+    umount /mnt/faceauth
+    bash /opt/faceauth/lab/ubuntu/setup.sh

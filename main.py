@@ -275,8 +275,9 @@ def persistent_app(seconds: int | None) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="FaceAuth AI local camera diagnostic")
+    parser = argparse.ArgumentParser(description="FaceAuth AI local face recognition")
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--gui", action="store_true", help="Open the FaceAuth desktop app.")
     modes.add_argument(
         "--app", action="store_true", help="Open local saved profiles and demo authentication."
     )
@@ -301,11 +302,17 @@ def main() -> int:
     args = parser.parse_args()
     if args.seconds is not None and args.seconds < 1:
         parser.error("--seconds must be positive")
-    if not (args.camera_test or args.detect or args.recognize or args.app):
+    if args.gui and args.seconds is not None:
+        parser.error("--seconds is for terminal previews only.")
+    if not (args.camera_test or args.detect or args.recognize or args.app or args.gui):
         parser.print_help()
         return 0
     configure_logging()
     try:
+        if args.gui:
+            from faceauth.ui.main_window import run
+
+            return run()
         if args.app:
             persistent_app(args.seconds)
         elif args.recognize:

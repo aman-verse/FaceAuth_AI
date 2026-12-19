@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" width="360" height="360">
+<defs>
+  <linearGradient id="t" x2="0" y2="1"><stop stop-color="#74ffdb" stop-opacity=".25"/>
+    <stop offset="1" stop-color="#5177cc" stop-opacity=".05"/></linearGradient>
+  <linearGradient id="scan" x2="0" y2="1"><stop stop-color="#5ffada" stop-opacity="0"/>
+    <stop offset="1" stop-color="#5ffada" stop-opacity=".27"/></linearGradient>
+  <g id="half" fill="none" stroke-linejoin="round">
+    <path stroke="#70edd6" stroke-width="1.6" d="M180 62L150 66 123 83 104 112 100 151 110 203 121 242 148 271 169 284 180 286"/>
+    <path stroke="#55c2c5" stroke-opacity=".68" d="M180 98L150 66 139 111 123 83 128 128 104 112 139 111 180 98 169 139 139 111 128 128 169 139 180 149M100 151L128 128 115 150 141 141 161 154 140 164 115 150 136 192 100 151M110 203L136 192 140 164 161 154 169 139 180 179 161 154 136 192 163 202 180 179M110 203L145 225 136 192 159 226 163 202 180 210 180 179M121 242L145 225 159 226 180 220M145 225L148 271 163 245 159 226 180 233M163 245L180 250 169 284M163 245L169 284M180 62V149"/>
+    <path stroke="#89ffe1" stroke-width="1.4" d="M115 150L141 141 161 154 140 161Z M163 202L180 198M159 226L180 224"/>
+    <g fill="#adffed"><circle cx="140" cy="151" r="3.5"/><circle cx="159" cy="226" r="3"/>
+    <circle cx="139" cy="111" r="2"/><circle cx="136" cy="192" r="2"/><circle cx="121" cy="242" r="2"/></g>
+  </g>
+</defs>
+<g fill="none" stroke="#38616b">
+<circle cx="180" cy="180" r="159" stroke-dasharray="1 6" stroke-width="2"/>
+<circle cx="180" cy="180" r="138" stroke-opacity=".6"/>
+<path d="M180 12V348M12 180H348" stroke-dasharray="3 6"/>
+</g>
+<path fill="url(#t)" d="M180 62L150 66 123 83 104 112 100 151 110 203 121 242 148 271 169 284 180 286 191 284 212 271 239 242 250 203 260 151 256 112 237 83 210 66Z"/>
+<use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#half"/>
+<use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#half" transform="translate(360 0) scale(-1 1)"/>
+<path stroke="#80f9db" stroke-width="3" fill="none" d="M56 90V58H88 M272 58H304V90 M56 270V302H88 M272 302H304V270"/>
+<circle cx="180" cy="198" r="3.5" fill="#abffef"/>
+<path fill="url(#scan)" d="M55 126H305V180H55Z"/>
+<path stroke="#95ffe5" stroke-width="2" d="M44 180H316"/>
+</svg>

@@ -1,0 +1,75 @@
+@echo off
+setlocal
+cd /d "%~dp0" || exit /b 1
+echo FaceAuth offline VM lab. This comparison cannot sign you into Windows.
+echo E - Enroll 15 samples. Saves an encrypted template until you delete it.
+echo V - Verify once after sign-out. Save your work before choosing V.
+echo R - Read last verification result and clean up the finished task.
+echo D - Delete this lab template. Your desktop vault is separate.
+echo L - One face comparison when you lock this VM. No Windows unlock.
+echo W - Watch for locks and locked resumes for 10 minutes. Up to 3 scans.
+echo S - Stop the watch. R shows progress or the final result.
+echo Q - Quit
+choice /C EVRDLWSQ /M "Choose"
+if errorlevel 8 exit /b
+if errorlevel 7 goto stopwatch
+if errorlevel 6 goto watch
+if errorlevel 5 goto lock
+if errorlevel 4 goto delete
+if errorlevel 3 goto result
+if errorlevel 2 goto verify
+if not "%errorlevel%"=="1" exit /b
+echo Only you should be visible. Face the camera in even light and move slightly.
+echo Other software running as Local Service may also access this profile.
+choice /C YN /M "Allow camera capture and save an encrypted face profile in this VM"
+if not "%errorlevel%"=="1" exit /b
+set "LABMODE=enroll"
+goto scan
+:watch
+echo Keep Rohos off. Windows stays locked. This does not install a startup task.
+choice /C YN /M "Allow up to 3 automatic camera scans on VM lock or locked wake in the next 10 minutes"
+if not "%errorlevel%"=="1" exit /b
+set "LABMODE=watch"
+goto scan
+:stopwatch
+powershell.exe -NoProfile -Command "$t=Get-ScheduledTask -TaskName FaceAuthProfileLab -ErrorAction Stop; if ($t.Actions.Arguments -eq '--watch' -and $t.Actions.Execute -like '*\FaceProfileLock.exe') {Stop-ScheduledTask -InputObject $t; Write-Host 'Watch stopped. Choose R to inspect and clean up.'}"
+goto end
+:lock
+echo Do not run this alongside Rohos. Another provider may open the camera or unlock Windows.
+choice /C YN /M "Allow one camera check while this VM is locked"
+if not "%errorlevel%"=="1" exit /b
+set "LABMODE=lock"
+goto scan
+:verify
+echo This is a face-only check. A photo may match. Windows stays signed out.
+choice /C YN /M "Allow one camera scan after signing out"
+if not "%errorlevel%"=="1" exit /b
+set "LABMODE=verify"
+:scan
+powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $mode=$env:LABMODE; $n='FaceAuthProfileLab'; if ((Get-CimInstance Win32_ComputerSystem).Model -notlike '*VirtualBox*') {throw 'VirtualBox required'}; $exe=(Resolve-Path '.\FaceProfileLock.exe').Path; if ([IO.DriveInfo]::new([IO.Path]::GetPathRoot($exe)).DriveType -ne 'CDRom' -or (Get-FileHash $exe).Hash -ne 'CHECKSUM') {throw 'Unexpected DVD'}; if (Get-ScheduledTask -TaskName $n -ErrorAction SilentlyContinue) {throw 'Use R to inspect the existing task first.'}; $a=New-ScheduledTaskAction -Execute $exe -Argument ('--'+$mode); $p=New-ScheduledTaskPrincipal -UserId 'NT AUTHORITY\LOCAL SERVICE' -LogonType ServiceAccount; $minutes=4; if ($mode -eq 'watch') {$minutes=12}; $s=New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes $minutes) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries; Register-ScheduledTask -TaskName $n -Action $a -Principal $p -Settings $s -Description 'Manual FaceAuth VM profile diagnostic. No triggers.' | Out-Null; $path=Join-Path $env:SystemRoot ('ServiceProfiles\LocalService\AppData\Local\FaceAuth_AI\'+$mode+'-status.txt'); $start=Get-Date; Start-ScheduledTask -TaskName $n; $last=''; for ($k=0;$k -lt 85;$k++) {Start-Sleep -Seconds 1; $running=(Get-ScheduledTask -TaskName $n).State -eq 'Running'; if ((Test-Path $path) -and (Get-Item $path).LastWriteTime -ge $start) {$line=Get-Content $path -Tail 1; if ($line -and $last -ne $line) {Write-Host $line; $last=$line}; if ($mode -eq 'watch' -and $line -eq 'Watching for lock or locked resume' -and $running) {exit 0}; if ($mode -eq 'lock' -and $line -eq 'Ready for lock' -and $running) {exit 0}; if ($mode -eq 'verify' -and $line -eq 'Ready for sign-out' -and $running) {exit 0}}; if ($k -gt 4 -and !$running) {break}}; exit 2"
+if errorlevel 2 goto result
+if errorlevel 1 goto end
+if "%LABMODE%"=="watch" goto end
+if "%LABMODE%"=="lock" goto readylock
+if not "%LABMODE%"=="verify" goto result
+echo Look straight ahead when the camera turns on. Wait 75 seconds before signing back in.
+choice /C YN /M "Sign out of this VM now"
+if not "%errorlevel%"=="1" goto cancel
+shutdown.exe /l
+exit /b
+:readylock
+echo Lock the VM using Start - account menu - Lock within 90 seconds.
+echo Look at the camera. Wait until its light turns off. Unlock normally and choose R.
+goto end
+:cancel
+schtasks.exe /End /TN FaceAuthProfileLab
+goto end
+:result
+powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $n='FaceAuthProfileLab'; $t=Get-ScheduledTask -TaskName $n; $i=Get-ScheduledTaskInfo -TaskName $n; $m=$t.Actions.Arguments; if ($m -notin ('--enroll','--verify','--lock','--watch') -or $t.Actions.Execute -notlike '*\FaceProfileLock.exe') {throw 'Unexpected task'}; if ($t.State -ne 'Running') {$i | Format-List LastRunTime,LastTaskResult}; $path=Join-Path $env:SystemRoot ('ServiceProfiles\LocalService\AppData\Local\FaceAuth_AI\'+$m.Substring(2)+'-status.txt'); if ((Test-Path $path) -and (Get-Item $path).LastWriteTime -ge $i.LastRunTime) {Get-Content $path -Tail 6}; if ($t.State -eq 'Running') {Write-Host 'Still running. Check again later.'; exit 0}; switch ($i.LastTaskResult) {0 {if ($m -eq '--enroll') {'Enrollment saved. Reopen Profile.cmd and choose V.'} elseif ($m -in ('--lock','--watch')) {'Face matched while locked. FaceAuth did not unlock Windows.'} else {'Saved reference matched after sign-out. Windows sign-in unchanged.'}} 50 {'Already enrolled. Choose V.'} 51 {'No saved profile. Choose E.'} 52 {'Could not protect or save profile.'} 53 {'Profile unreadable. Camera stayed off.'} 42 {'Incomplete enrollment.'} 43 {'Timed out waiting for lock or sign-out.'} 44 {'Check stopped. See the status above.'} 45 {'No usable face.'} 46 {'No stable match.'} 47 {'Camera unavailable.'} 267014 {'Task stopped. See individual scan results above.'} default {'No confirmed result.'}}; Unregister-ScheduledTask -TaskName $n -Confirm:$false"
+goto end
+:delete
+choice /C YN /M "Permanently delete only the VM lab template"
+if not "%errorlevel%"=="1" exit /b
+powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; if ((Get-CimInstance Win32_ComputerSystem).Model -notlike '*VirtualBox*') {throw 'VirtualBox required'}; if (Get-ScheduledTask -TaskName FaceAuthProfileLab -ErrorAction SilentlyContinue) {throw 'Finish the check and use R first'}; $path=Join-Path $env:SystemRoot 'ServiceProfiles\LocalService\AppData\Local\FaceAuth_AI\vm-face-v1.dpapi'; Remove-Item -LiteralPath $path; Write-Host 'VM template deleted.'"
+:end
+pause

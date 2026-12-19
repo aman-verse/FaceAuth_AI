@@ -1,0 +1,17 @@
+@echo off
+setlocal
+cd /d "%~dp0" || exit /b 1
+echo Save your work in the VM before continuing.
+echo One camera check will run in 2 minutes. No pictures will be saved.
+echo After the schedule is verified you can choose to sign out.
+choice /C YN /M "Schedule the VM check"
+if not "%errorlevel%"=="1" exit /b
+powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $n='FaceAuthVmFrameCheck'; if ((Get-CimInstance Win32_ComputerSystem).Model -notlike '*VirtualBox*') {throw 'VirtualBox required'}; $exe=(Resolve-Path '.\FrameCheck2.exe').Path; if ([IO.DriveInfo]::new([IO.Path]::GetPathRoot($exe)).DriveType -ne 'CDRom' -or (Get-FileHash $exe).Hash -ne 'CHECKSUM') {throw 'Wrong lab media'}; $task=Get-ScheduledTask -TaskName $n; if ($task.State -ne 'Ready' -or @($task.Actions).Count -ne 1 -or $task.Actions.Execute -ne $exe -or $task.Actions.Arguments -ne '--vm-check' -or $task.Principal.UserId -notin ('LOCAL SERVICE','NT AUTHORITY\LOCAL SERVICE','S-1-5-19')) {throw 'Unexpected task settings'}; $when=(Get-Date).AddMinutes(2); Set-ScheduledTask -TaskName $n -Trigger (New-ScheduledTaskTrigger -Once -At $when) | Out-Null; $next=(Get-ScheduledTaskInfo -TaskName $n).NextRunTime; if (!$next -or [Math]::Abs(($next-$when).TotalSeconds) -gt 3) {throw 'Cannot confirm next run. Stay signed in.'}; Write-Host 'Verified check time' $next.ToLongTimeString(); Write-Host 'Sign back in after' $next.AddMinutes(1).ToLongTimeString()"
+if errorlevel 1 goto failed
+choice /C YN /M "Sign out of this VM now? Save all work first"
+if not "%errorlevel%"=="1" exit /b
+shutdown.exe /l
+exit /b
+:failed
+echo Schedule verification failed. Leave this window open.
+pause

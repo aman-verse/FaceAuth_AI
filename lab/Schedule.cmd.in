@@ -1,0 +1,12 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+echo VM only. This schedules one camera check in 4 minutes.
+echo Restart Windows inside the VM immediately after scheduling.
+echo Stay signed out until the displayed time plus 30 seconds.
+echo No pictures are stored. Task Scheduler records the exit code.
+choice /C YN /M "Schedule this check"
+if errorlevel 2 exit /b
+powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; if ((Get-CimInstance Win32_ComputerSystem).Model -notlike '*VirtualBox*') {throw 'VirtualBox required'}; $exe=(Resolve-Path '.\FrameCheck.exe').Path; if ([IO.DriveInfo]::new([IO.Path]::GetPathRoot($exe)).DriveType -ne 'CDRom') {throw 'Run from the lab DVD'}; if ((Get-FileHash $exe).Hash -ne 'CHECKSUM') {throw 'Unexpected executable'}; $when=(Get-Date).AddMinutes(4); $t=New-ScheduledTaskTrigger -Once -At $when; $a=New-ScheduledTaskAction -Execute $exe -Argument '--vm-check'; $p=New-ScheduledTaskPrincipal -UserId 'NT AUTHORITY\LOCAL SERVICE' -LogonType ServiceAccount; $s=New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Seconds 20) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries; Register-ScheduledTask -TaskName FaceAuthVmFrameCheck -Action $a -Trigger $t -Principal $p -Settings $s -Description 'One-time VirtualBox webcam availability check. No saved pictures.' | Out-Null; Write-Host 'Restart the VM now. Sign in after' $when.AddSeconds(30).ToString('HH:mm:ss')"
+if errorlevel 1 echo Setup failed. Run as administrator in the VM. Check the error above.
+pause

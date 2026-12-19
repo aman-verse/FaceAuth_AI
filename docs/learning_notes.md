@@ -73,3 +73,43 @@ Interview questions
 - What does a passing gesture establish? The measured landmarks followed the prompt. An RGB feed provides no independent depth measurement.
 
 Suggested commit message — `feat(liveness): require a timed randomized head turn for demo access`
+
+## Phase 6 — PySide6 desktop interface
+
+The Qt event loop processes clicks, repaints and keyboard input. CaptureWorker.run handles camera and recognition tasks on another thread. Its frame signal delivers a copied image, a prompt and a sample count. Workspace.finished restores the controls after the camera is released. Workspace.save stores the profile only after confirmation.
+
+Follow the desktop checklist in README.md. Cancel a capture and check that Profiles has no new entry. After saving, relaunch and verify the profile persists. Try verification with a stationary face, then follow a fresh challenge and compare the outcomes in History.
+
+Interview questions
+
+- Why copy each image? A camera buffer may be reused while the GUI still needs the previous frame.
+- Why use separate SQLite connections? Each thread owns its connection and transaction lifecycle.
+- Why wait for the worker before closing? It lets the capture context release the device before Qt destroys the thread.
+
+Suggested commit message — `feat(ui): add PySide6 enrollment, verification and profile management`
+
+## Phase 7 — Evaluation and deployment
+
+Run scripts/evaluate.py to time YuNet, SFace and matching separately. The [report](evaluation.md) gives the input sizes and limits of the results. The function summarize evaluates accepted, rejected and ambiguous probes at several thresholds. Recognition.update batches same-sized profiles and falls back to individual comparisons for different sample counts.
+
+The [deployment instructions](deployment.md) cover building and testing each platform. scripts/package.py verifies the model digests before packaging and runs the native executable in an isolated temporary home. Use the [interview notes](interview.md) to explain the difference between synthetic performance, identification accuracy and end-to-end authentication.
+
+Suggested commit message — `feat(release): benchmark matching and package the desktop app`
+
+## Lid wake and profile protection
+
+A match while locked demonstrates camera availability and recognition.
+The Windows session remained locked after the comparison. Current-user
+DPAPI lets the watcher read a separate template after sign-in. This
+extends trust to other processes under the same account, so saving that
+copy requires explicit local consent. It cannot authenticate Windows.
+
+## Checking whether Windows unlocked
+
+I measured three separate facts in the Windows lab. The face matcher
+can recognize an enrolled profile, the test tile can display a result,
+and Windows can still report a locked session. Check both matching and
+nonmatching inputs for both logon and unlock. A successful call to the
+tile can return an empty credential. If the lock state changes during
+capture, the watcher cannot tell who unlocked the PC and discards the
+result. See the [test record and API review](windows-sign-in-assessment.md).

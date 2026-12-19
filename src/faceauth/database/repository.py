@@ -16,11 +16,14 @@ def context(user_id: int, name: str) -> bytes:
 
 
 class Repository:
-    def __init__(self, db: sqlite3.Connection, cipher: AESGCM, settings: AuthSettings):
+    def __init__(
+        self, db: sqlite3.Connection, cipher: AESGCM, settings: AuthSettings, *, prune=True
+    ):
         self.db = db
         self.cipher = cipher
         self.settings = settings
-        self.prune()
+        if prune:
+            self.prune()
 
     def users(self) -> list[sqlite3.Row]:
         return self.db.execute("SELECT * FROM users ORDER BY username").fetchall()
@@ -105,6 +108,7 @@ class Repository:
         score: float | None,
         *,
         liveness: str = "not_checked",
+        face_only: bool = False,
     ) -> bool:
         """Recheck active status and store outcome and retry state atomically."""
         self.prune()
@@ -112,7 +116,7 @@ class Repository:
             self.db.execute("BEGIN IMMEDIATE")
             if self.cooldown():
                 return False
-            if reason is None and liveness != "passed":
+            if reason is None and liveness != ("face_only" if face_only else "passed"):
                 reason = "Liveness required"
             if (
                 reason is None
